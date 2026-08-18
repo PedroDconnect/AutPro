@@ -1,0 +1,8 @@
+{
+  "name": "autpro",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ]
+}

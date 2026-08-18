@@ -9,3 +9,6 @@ build/
 .DS_Store
 .vercel
 *.tsbuildinfo
+
+.vercel
+.env*
