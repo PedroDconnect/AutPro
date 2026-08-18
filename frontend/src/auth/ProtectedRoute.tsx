@@ -36,7 +36,7 @@ export function AdminRoute() {
     );
   }
 
-  if (perfil?.role !== "admin") {
+  if (perfil?.role !== "admin" && perfil?.role !== "master_admin") {
     return <Navigate to="/" replace />;
   }
 

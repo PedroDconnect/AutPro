@@ -3,7 +3,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { supabase } from "../lib/supabaseClient";
 import { criarContaInicial } from "../api/auth";
 
-export type Papel = "admin" | "usuario";
+export type Papel = "admin" | "usuario" | "master_admin";
 
 export type Perfil = {
   id: string;

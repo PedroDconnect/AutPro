@@ -5,7 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 export type Usuario = {
   id: string;
   email: string;
-  role: "admin" | "usuario";
+  role: "admin" | "usuario" | "master_admin";
   created_at: string;
 };
 
@@ -43,4 +43,32 @@ export async function criarUsuario(input: NovoUsuarioInput): Promise<Usuario> {
     body: JSON.stringify(input),
   });
   return tratarResposta<Usuario>(response);
+}
+
+// Só o admin master pode chamar — muda o papel de outro usuário.
+export async function atualizarPapelUsuario(id: string, papel: "admin" | "usuario"): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/usuarios/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
+    body: JSON.stringify({ papel }),
+  });
+  await tratarResposta<unknown>(response);
+}
+
+// Só o admin master pode chamar — exclui o acesso de outro usuário.
+export async function excluirUsuario(id: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/usuarios/${id}`, {
+    method: "DELETE",
+    headers: await authHeader(),
+  });
+  if (!response.ok) {
+    let mensagem = `Erro inesperado (HTTP ${response.status}).`;
+    try {
+      const corpo = await response.json();
+      if (corpo?.erro) mensagem = corpo.erro;
+    } catch {
+      // sem corpo JSON
+    }
+    throw new Error(mensagem);
+  }
 }

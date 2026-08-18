@@ -74,7 +74,7 @@ function MenuCadastros() {
 
 export function Layout() {
   const { perfil, sair } = useAuth();
-  const isAdmin = perfil?.role === "admin";
+  const isAdmin = perfil?.role === "admin" || perfil?.role === "master_admin";
 
   return (
     <div className="min-h-full flex flex-col">

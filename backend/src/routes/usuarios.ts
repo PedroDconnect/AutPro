@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
-import { Papel } from "../middleware/auth";
+import { Papel, requireMasterAdmin } from "../middleware/auth";
 
 export const usuariosRouter = Router();
 
@@ -65,4 +65,81 @@ usuariosRouter.post("/", async (req, res) => {
   }
 
   res.status(201).json({ id: criado.user.id, email: criado.user.email, role: papel });
+});
+
+type AtualizarPapelBody = {
+  papel?: Papel;
+};
+
+// PATCH /api/usuarios/:id — altera o papel de outro usuário (só admin master).
+usuariosRouter.patch("/:id", requireMasterAdmin, async (req, res) => {
+  const { id } = req.params;
+  const body = req.body as AtualizarPapelBody;
+
+  if (body.papel !== "admin" && body.papel !== "usuario") {
+    res.status(400).json({ erro: "Papel inválido. Use 'admin' ou 'usuario'." });
+    return;
+  }
+
+  const { data: alvo, error: erroAlvo } = await supabaseAdmin
+    .from("profile")
+    .select("role")
+    .eq("id", id)
+    .single();
+
+  if (erroAlvo || !alvo) {
+    res.status(404).json({ erro: "Usuário não encontrado." });
+    return;
+  }
+  if (alvo.role === "master_admin") {
+    res.status(403).json({ erro: "O admin master não pode ser rebaixado por aqui." });
+    return;
+  }
+
+  const { error: erroAtualizacao } = await supabaseAdmin
+    .from("profile")
+    .update({ role: body.papel })
+    .eq("id", id);
+
+  if (erroAtualizacao) {
+    console.error("[PATCH /api/usuarios/:id]", erroAtualizacao);
+    res.status(502).json({ erro: "Não foi possível atualizar o papel do usuário." });
+    return;
+  }
+
+  res.json({ id, role: body.papel });
+});
+
+// DELETE /api/usuarios/:id — exclui o acesso de outro usuário (só admin master).
+usuariosRouter.delete("/:id", requireMasterAdmin, async (req, res) => {
+  const { id } = req.params;
+
+  if (id === req.usuario?.id) {
+    res.status(400).json({ erro: "Você não pode excluir a própria conta." });
+    return;
+  }
+
+  const { data: alvo, error: erroAlvo } = await supabaseAdmin
+    .from("profile")
+    .select("role")
+    .eq("id", id)
+    .single();
+
+  if (erroAlvo || !alvo) {
+    res.status(404).json({ erro: "Usuário não encontrado." });
+    return;
+  }
+  if (alvo.role === "master_admin") {
+    res.status(403).json({ erro: "O admin master não pode ser excluído." });
+    return;
+  }
+
+  const { error: erroExclusao } = await supabaseAdmin.auth.admin.deleteUser(id);
+  if (erroExclusao) {
+    console.error("[DELETE /api/usuarios/:id]", erroExclusao);
+    res.status(502).json({ erro: "Não foi possível excluir o usuário." });
+    return;
+  }
+
+  res.status(204).send();
 });

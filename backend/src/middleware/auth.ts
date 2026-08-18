@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
 
-export type Papel = "admin" | "usuario";
+export type Papel = "admin" | "usuario" | "master_admin";
 
 export type UsuarioAutenticado = {
   id: string;
@@ -62,8 +62,16 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  if (req.usuario?.papel !== "admin") {
+  if (req.usuario?.papel !== "admin" && req.usuario?.papel !== "master_admin") {
     res.status(403).json({ erro: "Apenas administradores podem realizar essa ação." });
+    return;
+  }
+  next();
+}
+
+export function requireMasterAdmin(req: Request, res: Response, next: NextFunction) {
+  if (req.usuario?.papel !== "master_admin") {
+    res.status(403).json({ erro: "Apenas o admin master pode realizar essa ação." });
     return;
   }
   next();
